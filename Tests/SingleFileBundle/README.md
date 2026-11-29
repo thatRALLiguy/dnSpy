@@ -3,7 +3,7 @@
 Run on Windows with the .NET 10 SDK and .NET Framework 4.8 installed:
 
 ```powershell
-dotnet run --project Tests/SingleFileBundle/SingleFileBundle.Tests.csproj -c Release -f net10.0-windows
+dotnet run --project Tests/SingleFileBundle/SingleFileBundle.Tests.csproj -c Release -f net11.0-windows
 dotnet run --project Tests/SingleFileBundle/SingleFileBundle.Tests.csproj -c Release -f net48
 ```
 
