@@ -112,15 +112,35 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 				if (dlg.ShowDialog() != true)
 					yield break;
 				string baseDir = dlg.SelectedPath;
-				int unnamedCount = 0;
-				foreach (var info in infos) {
-					var name = GetCleanedPath(info.Name, useSubDirs);
-					if (string.IsNullOrEmpty(name))
-						name = $"resource{unnamedCount++}";
-					var pathName = Path.Combine(baseDir, name);
-					yield return (info, pathName);
-				}
+				var names = GetUniqueResourcePaths(infos.Select(info => GetCleanedPath(info.Name, useSubDirs)).ToArray());
+				for (int i = 0; i < infos.Length; i++)
+					yield return (infos[i], Path.Combine(baseDir, names[i]));
 			}
+		}
+
+		static string[] GetUniqueResourcePaths(string[] names) {
+			var reserved = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+			var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			int unnamedCount = 0;
+			for (int i = 0; i < names.Length; i++) {
+				var name = names[i];
+				if (name.Length == 0) {
+					do {
+						name = $"resource{unnamedCount++}";
+					} while (reserved.Contains(name));
+				}
+				else if (used.Contains(name)) {
+					var extension = Path.GetExtension(name);
+					var stem = name.Substring(0, name.Length - extension.Length);
+					int suffix = 1;
+					do {
+						name = $"{stem}_{suffix++}{extension}";
+					} while (reserved.Contains(name) || used.Contains(name));
+				}
+				used.Add(name);
+				names[i] = name;
+			}
+			return names;
 		}
 
 		static string GetFileName(string s) {
@@ -145,13 +165,14 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 
 		static string GetCleanedPath(string s, bool useSubDirs) {
 			if (!useSubDirs)
-				return FixFileNamePart(GetFileName(s));
+				return FixFileNamePart(GetFileName(s)).TrimEnd(' ', '.');
 
 			string res = string.Empty;
 			foreach (var part in s.Replace('/', '\\').Split('\\')) {
-				if (part.Trim(' ', '.').Length == 0)
+				var cleaned = FixFileNamePart(part).TrimEnd(' ', '.');
+				if (cleaned.Length == 0)
 					continue;
-				res = Path.Combine(res, FixFileNamePart(part));
+				res = Path.Combine(res, cleaned);
 			}
 			return res;
 		}
